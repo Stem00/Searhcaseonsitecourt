@@ -6,7 +6,7 @@ import time
 import random
 
 def check_all_cases():
-    cases = db.get_all_cases()
+    cases = [c for c in db.get_all_cases() if not c['is_archived']]
     updates_found = []
 
     for case in cases:
@@ -20,6 +20,13 @@ def check_all_cases():
                 if case['last_date'] or case['last_status']: # Don't notify on first add
                     updates_found.append(f"{case['title']}:\nНовая дата: {date}\nСтатус: {status}")
             db.update_case_info(case['id'], status, date, now)
+        elif status:
+            # We have a status string like "Ошибка сети/Сайт недоступен" but maybe no date
+            if case['last_status'] != status:
+                if case['last_status']: # don't notify on first add if it's just an error
+                    updates_found.append(f"{case['title']}: {status}")
+            # Keep the old date, just update status
+            db.update_case_info(case['id'], status, case['last_date'] or "", now)
         else:
             db.update_case_info(case['id'], case['last_status'] or "Ошибка проверки", case['last_date'] or "", now)
 
@@ -31,10 +38,13 @@ def check_all_cases():
 
 def notify_updates(updates):
     try:
-        message = "\n\n".join(updates)
-        # Plyer notification text limit might be an issue if there are many updates
-        if len(message) > 200:
-            message = message[:197] + "..."
+        if len(updates) > 3:
+            message = f"Обновлено {len(updates)} дел(а). Откройте приложение для просмотра деталей."
+        else:
+            message = "\n\n".join(updates)
+            # Plyer notification text limit might be an issue if there are many updates
+            if len(message) > 200:
+                message = message[:197] + "..."
 
         notification.notify(
             title="Обновление по судебным делам",

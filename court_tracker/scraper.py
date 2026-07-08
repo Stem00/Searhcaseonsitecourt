@@ -47,11 +47,14 @@ def fetch_case_info(url):
 
             return status_text, date_time
 
+    except requests.exceptions.RequestException as e:
+        print(f"Network error fetching {url}: {e}")
+        return "Ошибка сети/Сайт недоступен", None
     except Exception as e:
         print(f"Error fetching {url}: {e}")
-        return None, None
+        return "Ошибка парсинга", None
 
-    return None, None
+    return "Нет данных о движении дела", None
 
 if __name__ == '__main__':
     # Test with local file for safety/testing
